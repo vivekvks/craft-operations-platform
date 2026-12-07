@@ -47,6 +47,14 @@ export const getAllIncidents = async (): Promise<Incident[]> => {
   return incidents.map(mapIncident);
 };
 
+export const getIncidentById = async (id: string): Promise<Incident | null> => {
+  const incident = await prisma.incident.findUnique({
+    where: { id },
+  });
+
+  return incident ? mapIncident(incident) : null;
+};
+
 export const createIncident = async (
   input: CreateIncidentInput,
 ): Promise<Incident> => {

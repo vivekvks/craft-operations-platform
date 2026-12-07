@@ -1,52 +1,68 @@
-import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+
 import Dashboard from "../dashboard/Dashboard";
 import Incidents from "../incidents/Incidents";
 import Operations from "../operations/Operations";
 
-type Page =
-  | "Command Center"
-  | "Operations"
-  | "Incidents"
-  | "Live Map"
-  | "Analytics";
+type Page = {
+  label: string;
+  path: string;
+};
 
 const navigation: Page[] = [
-  "Command Center",
-  "Operations",
-  "Incidents",
-  "Live Map",
-  "Analytics",
+  { label: "Command Center", path: "/dashboard" },
+  { label: "Operations", path: "/operations" },
+  { label: "Incidents", path: "/incidents" },
+  { label: "Live Map", path: "/live-map" },
+  { label: "Analytics", path: "/analytics" },
 ];
 
 function AppShell() {
-  const [activePage, setActivePage] = useState<Page>("Command Center");
+  const location = useLocation();
+
+  const activePage =
+    navigation.find((item) => item.path === location.pathname)?.label ??
+    "Command Center";
 
   const renderContent = () => {
-    if (activePage === "Command Center") {
+    if (location.pathname === "/dashboard") {
       return <Dashboard />;
     }
 
-    if (activePage === "Incidents") {
+    if (location.pathname === "/incidents") {
       return <Incidents />;
     }
 
-
-    if (activePage === "Operations") {
+    if (location.pathname === "/operations") {
       return <Operations />;
+    }
+
+    if (
+      location.pathname === "/live-map" ||
+      location.pathname === "/analytics"
+    ) {
+      return (
+        <section className="rounded-xl border border-white/10 bg-[#10141c] p-8">
+          <div className="mb-2 text-[10px] font-medium uppercase tracking-widest text-slate-600">
+            CRAFT / {activePage.toUpperCase()}
+          </div>
+
+          <h1 className="text-2xl font-semibold tracking-tight text-white">
+            {activePage}
+          </h1>
+
+          <p className="mt-2 text-sm text-slate-500">
+            This workspace is ready for the {activePage.toLowerCase()} module.
+          </p>
+        </section>
+      );
     }
 
     return (
       <section className="rounded-xl border border-white/10 bg-[#10141c] p-8">
-        <div className="mb-2 text-[10px] font-medium uppercase tracking-widest text-slate-600">
-          CRAFT / {activePage.toUpperCase()}
-        </div>
-
-        <h1 className="text-2xl font-semibold tracking-tight text-white">
-          {activePage}
-        </h1>
-
+        <h1 className="text-xl font-semibold text-white">Page not found</h1>
         <p className="mt-2 text-sm text-slate-500">
-          This workspace is ready for the {activePage.toLowerCase()} module.
+          The requested page does not exist.
         </p>
       </section>
     );
@@ -74,32 +90,33 @@ function AppShell() {
 
           {/* Navigation */}
           <nav className="p-3">
-            {navigation.map((item) => {
-              const isActive = activePage === item;
-
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setActivePage(item)}
-                  className={`mb-1 flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition ${
+            {navigation.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  `mb-1 flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition ${
                     isActive
                       ? "bg-[#1a202b] text-white"
                       : "text-slate-500 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <span
-                    className={`mr-3 text-xs ${
-                      isActive ? "text-white" : "text-slate-600"
-                    }`}
-                  >
-                    {isActive ? "●" : "○"}
-                  </span>
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`mr-3 text-xs ${
+                        isActive ? "text-white" : "text-slate-600"
+                      }`}
+                    >
+                      {isActive ? "●" : "○"}
+                    </span>
 
-                  {item}
-                </button>
-              );
-            })}
+                    {item.label}
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
 
           {/* System Status */}
