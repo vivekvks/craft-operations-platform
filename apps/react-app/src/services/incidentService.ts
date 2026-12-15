@@ -42,3 +42,21 @@ export const createIncident = async (
 
   return handleResponse<Incident>(response);
 };
+
+export const updateIncidentStatus = async (
+  incidentId: string,
+  status: Incident["status"],
+): Promise<Incident> => {
+  const response = await fetch(
+    `${API_BASE_URL}/incidents/${encodeURIComponent(incidentId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
+
+  return handleResponse<Incident>(response);
+};

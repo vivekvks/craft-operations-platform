@@ -4,7 +4,11 @@ import IncidentStats from "./IncidentStats";
 import IncidentTable, { type Incident } from "./IncidentTable";
 import CreateIncidentModal from "./CreateIncidentModal";
 
-import { createIncident, getIncidents } from "@/services/incidentService";
+import {
+  updateIncidentStatus,
+  createIncident,
+  getIncidents,
+} from "@/services/incidentService";
 
 export default function Incidents() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -84,22 +88,6 @@ export default function Incidents() {
     });
   }, [incidents, search, severityFilter, statusFilter]);
 
-  // Update incident status locally
-  const handleStatusChange = (
-    incidentId: string,
-    status: Incident["status"],
-  ) => {
-    setIncidents((current) =>
-      current.map((incident) =>
-        incident.id === incidentId ? { ...incident, status } : incident,
-      ),
-    );
-
-    setSelectedIncident((current) =>
-      current?.id === incidentId ? { ...current, status } : current,
-    );
-  };
-
   // Create incident through the backend API
   const handleCreateIncident = async (
     data: Pick<Incident, "title" | "severity" | "service" | "team">,
@@ -115,6 +103,31 @@ export default function Incidents() {
     setStatusFilter("All");
 
     setIsCreateModalOpen(false);
+  };
+
+  const handleStatusChange = async (
+    incidentId: string,
+    status: Incident["status"],
+  ) => {
+    try {
+      setError(null);
+
+      const updatedIncident = await updateIncidentStatus(incidentId, status);
+
+      setIncidents((current) =>
+        current.map((incident) =>
+          incident.id === incidentId ? updatedIncident : incident,
+        ),
+      );
+
+      setSelectedIncident((current) =>
+        current?.id === incidentId ? updatedIncident : current,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to update incident status",
+      );
+    }
   };
 
   return (

@@ -1,4 +1,8 @@
-import type { Incident } from "./incident.types.js";
+import type {
+  Incident,
+  IncidentDetail,
+  IncidentStatus,
+} from "./incident.types.js";
 import type { CreateIncidentInput } from "./incident.schema.js";
 import { prisma } from "../../lib/prisma.js";
 
@@ -67,4 +71,70 @@ export const createIncident = async (
   });
 
   return mapIncident(newIncident);
+};
+
+export const updateIncidentStatus = async (
+  id: string,
+  status: IncidentStatus,
+): Promise<IncidentDetail | null> => {
+  return prisma.$transaction(async (tx) => {
+    const incident = await tx.incident.findUnique({
+      where: { id },
+    });
+
+    if (!incident) {
+      return null;
+    }
+
+    if (incident.status === status) {
+      const activities = await tx.incidentActivity.findMany({
+        where: { incidentId: id },
+        orderBy: { createdAt: "desc" },
+      });
+
+      return {
+        ...mapIncident(incident),
+        activities: activities.map((activity) => ({
+          id: activity.id,
+          type: activity.type,
+          description: activity.description,
+          previousValue: activity.previousValue,
+          newValue: activity.newValue,
+          createdAt: activity.createdAt.toISOString(),
+        })),
+      };
+    }
+
+    const updatedIncident = await tx.incident.update({
+      where: { id },
+      data: { status },
+    });
+
+    await tx.incidentActivity.create({
+      data: {
+        incidentId: id,
+        type: "StatusChanged",
+        description: `Status changed from ${incident.status} to ${status}`,
+        previousValue: incident.status,
+        newValue: status,
+      },
+    });
+
+    const activities = await tx.incidentActivity.findMany({
+      where: { incidentId: id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return {
+      ...mapIncident(updatedIncident),
+      activities: activities.map((activity) => ({
+        id: activity.id,
+        type: activity.type,
+        description: activity.description,
+        previousValue: activity.previousValue,
+        newValue: activity.newValue,
+        createdAt: activity.createdAt.toISOString(),
+      })),
+    };
+  });
 };
