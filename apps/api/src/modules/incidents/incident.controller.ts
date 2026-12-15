@@ -3,6 +3,7 @@ import {
   getAllIncidents,
   getIncidentById,
   createIncident,
+  updateIncidentStatus,
 } from "./incident.service.js";
 
 export const getIncidents = async (_req: Request, res: Response) => {
@@ -72,6 +73,41 @@ export const postIncident = async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       message: "Failed to create incident",
+    });
+  }
+};
+
+export const patchIncidentStatus = async (req: Request, res: Response) => {
+  try {
+    const incidentId = req.params.id;
+
+    if (typeof incidentId !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid incident ID",
+      });
+    }
+
+    const incident = await updateIncidentStatus(incidentId, req.body.status);
+
+    if (!incident) {
+      return res.status(404).json({
+        success: false,
+        message: "Incident not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Incident status updated successfully",
+      data: incident,
+    });
+  } catch (error) {
+    console.error("Failed to update incident status:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update incident status",
     });
   }
 };
